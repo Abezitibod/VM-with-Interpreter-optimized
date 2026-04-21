@@ -77,19 +77,31 @@ while i<100000000 do {
         {
             Console.WriteLine($"Running benchmark ({iterations} iterations)...");
             var sw = new Stopwatch();
+            double[] times = new double[iterations];
 
             for (int k = 0; k < iterations; k++)
             {
                 // Сброс состояния для честного теста, если необходимо
                 // В данном примере логика перезаписывает значения, но индекс команды (pc) сбрасывается внутри Run
-                sw.Start();
+                sw.Restart();
                 action();
                 sw.Stop();
+                times[k] = sw.ElapsedMilliseconds;
             }
 
-            double avgTime = sw.ElapsedMilliseconds / (double)iterations;
-            Console.WriteLine($"Total time: {sw.ElapsedMilliseconds} ms");
-            Console.WriteLine($"Average time: {avgTime} ms");
+            double totalTime = 0;
+            foreach (var t in times) totalTime += t;
+            double avgTime = totalTime / iterations;
+
+            double sumOfSquares = 0;
+            foreach (var t in times) sumOfSquares += Math.Pow(t - avgTime, 2);
+            double variance = iterations > 1 ? sumOfSquares / (iterations - 1) : 0;
+            double stdDev = Math.Sqrt(variance);
+
+            Console.WriteLine($"Total time: {totalTime} ms");
+            Console.WriteLine($"Average time: {avgTime:F2} ms");
+            Console.WriteLine($"Дисперсия: {variance:F2} мс²");
+            Console.WriteLine($"Отклонение: ±{stdDev:F2} мс");
             return avgTime;
         }
 
@@ -97,17 +109,17 @@ while i<100000000 do {
         {
             Console.WriteLine($"\nRunning C# native benchmark ({iterations} iterations)...");
             var sw = new Stopwatch();
+            double[] times = new double[iterations];
 
             double s = 0.0;
             long i = 1;
 
             for (int k = 0; k < iterations; k++)
             {
-                sw.Start();
-                
                 s = 0.0;
                 i = 1;
 
+                sw.Restart();
                 while (i < 100000000)
                 {
                     s += 1.0 / i;
@@ -115,6 +127,7 @@ while i<100000000 do {
                 }
                 
                 sw.Stop();
+                times[k] = sw.ElapsedMilliseconds;
                 
                 if (k == iterations - 1)
                 {
@@ -122,9 +135,19 @@ while i<100000000 do {
                 }
             }
 
-            double avgTime = sw.ElapsedMilliseconds / (double)iterations;
-            Console.WriteLine($"Total time: {sw.ElapsedMilliseconds} ms");
-            Console.WriteLine($"Average time: {avgTime} ms");
+            double totalTime = 0;
+            foreach (var t in times) totalTime += t;
+            double avgTime = totalTime / iterations;
+
+            double sumOfSquares = 0;
+            foreach (var t in times) sumOfSquares += Math.Pow(t - avgTime, 2);
+            double variance = iterations > 1 ? sumOfSquares / (iterations - 1) : 0;
+            double stdDev = Math.Sqrt(variance);
+
+            Console.WriteLine($"Total time: {totalTime} ms");
+            Console.WriteLine($"Average time: {avgTime:F2} ms");
+            Console.WriteLine($"Дисперсия: {variance:F2} мс²");
+            Console.WriteLine($"Отклонение: ±{stdDev:F2} мс");
             return avgTime;
         }
 
